@@ -1,12 +1,16 @@
 import time
+
 from ste_writer.linter import audit_text
+
 
 def test_stress_ste_writer():
     # 5,000 sentences with mixed AI fluff and passive constructions
     corpus = []
     for i in range(5000):
         if i % 3 == 0:
-            corpus.append("This is a testament to the robust and seamless tapestry of modern cloud computing.")
+            corpus.append(
+                "This is a testament to the robust and seamless tapestry of modern cloud computing."
+            )
         elif i % 3 == 1:
             corpus.append("The server was restarted by the automated script.")
         else:

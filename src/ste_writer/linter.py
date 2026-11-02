@@ -1,11 +1,36 @@
 """ste_writer — ASD-STE100 Issue 9 & Anti-AI Fluff Linter."""
+
 from __future__ import annotations
 
 import re
-from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
-PASSIVE_REGEX = re.compile(r"\b(is|are|was|were|be|been|being)\s+([a-z]+ed|[a-z]+en)\b", re.IGNORECASE)
+PASSIVE_REGEX = re.compile(
+    r"\b(is|are|was|were|be|been|being)\s+([a-z]+ed|[a-z]+en)\b", re.IGNORECASE
+)
+
+# Words ending in -ed/-en that are not past participles (false-positive filter)
+NON_PARTICIPLES = {
+    "speed",
+    "need",
+    "seed",
+    "bleed",
+    "feed",
+    "weed",
+    "breed",
+    "steed",
+    "even",
+    "open",
+    "often",
+    "seven",
+    "ten",
+    "chicken",
+    "kitchen",
+    "sudden",
+    "frozen",
+    "wooden",
+    "golden",
+}
 
 AI_FLUFF_MARKERS = [
     r"\bdelve\b",
@@ -31,7 +56,8 @@ AI_FLUFF_MARKERS = [
 ]
 AI_FLUFF_REGEX = re.compile("|".join(AI_FLUFF_MARKERS), re.IGNORECASE)
 
-def split_sentences(text: str) -> List[str]:
+
+def split_sentences(text: str) -> list[str]:
     clean_lines = []
     in_code = False
     for line in text.splitlines():
@@ -39,7 +65,7 @@ def split_sentences(text: str) -> List[str]:
         if trimmed.startswith("```"):
             in_code = not in_code
             continue
-        if in_code or trimmed.startswith("#") or trimmed.startswith("---"):
+        if in_code or trimmed.startswith(("#", "---")):
             continue
         trimmed = re.sub(r"^(\*|-|\d+\.)\s+", "", trimmed)
         if trimmed:
@@ -49,7 +75,8 @@ def split_sentences(text: str) -> List[str]:
     sentences = re.split(r"(?<=[.!?])\s+", content)
     return [s.strip() for s in sentences if s.strip()]
 
-def audit_text(text: str, max_words: int = 25) -> Dict[str, Any]:
+
+def audit_text(text: str, max_words: int = 25) -> dict[str, Any]:
     sentences = split_sentences(text)
     oversized = []
     passives = []
@@ -59,11 +86,19 @@ def audit_text(text: str, max_words: int = 25) -> Dict[str, Any]:
         words = s.split()
         if len(words) > max_words:
             oversized.append({"sentence_index": idx, "words": len(words), "text": s[:80] + "..."})
-        if PASSIVE_REGEX.search(s):
-            passives.append({"sentence_index": idx, "text": s[:80] + "..."})
-        match = AI_FLUFF_REGEX.findall(s)
+
+        # Check passive voice with false-positive filtering
+        match = PASSIVE_REGEX.search(s)
         if match:
-            ai_fluff.append({"sentence_index": idx, "markers": sorted(set(match)), "text": s[:80] + "..."})
+            candidate_participle = match.group(2).lower()
+            if candidate_participle not in NON_PARTICIPLES:
+                passives.append({"sentence_index": idx, "text": s[:80] + "..."})
+
+        fluff_match = AI_FLUFF_REGEX.findall(s)
+        if fluff_match:
+            ai_fluff.append(
+                {"sentence_index": idx, "markers": sorted(set(fluff_match)), "text": s[:80] + "..."}
+            )
 
     total = len(sentences)
     score = 100.0
