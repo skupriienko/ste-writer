@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "ASD-STE100 Issue 9 & Anti-AI Fluff Writing Linter for Unambiguous Prompts and Specs"
 readme = "README.md"
 authors = [
-  { name = "Serhii Kupriienko", email = "skupriienko@users.noreply.github.com" }
+  { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
 ]
 license = { text = "MIT" }
 requires-python = ">=3.10"
