@@ -1,0 +1,45 @@
+"""CLI interface for ste-writer."""
+import argparse
+import json
+import sys
+from pathlib import Path
+from ste_writer.linter import audit_text
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="ste-writer: ASD-STE100 Issue 9 & Anti-AI Fluff Linter"
+    )
+    parser.add_argument("file", help="File to lint (Markdown, Spec, Prompt)")
+    parser.add_argument("--max-words", type=int, default=25, help="Max words per sentence (STE-100 default: 25)")
+    parser.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    args = parser.parse_args()
+    path = Path(args.file)
+    if not path.exists():
+        print(f"Error: File {args.file} not found.", file=sys.stderr)
+        sys.exit(1)
+
+    text = path.read_text(encoding="utf-8", errors="ignore")
+    res = audit_text(text, max_words=args.max_words)
+
+    if args.json:
+        print(json.dumps(res, indent=2))
+        return
+
+    print(f"\n📝 ASD-STE100 & Anti-AI Audit for '{args.file}':")
+    print(f"  • Total Sentences: {res['total_sentences']}")
+    print(f"  • STE Compliance Score: {res['ste_compliance_score']}%")
+    print(f"  • Oversized Sentences (> {args.max_words} words): {res['oversized_sentences_count']}")
+    print(f"  • Passive Voice Instances: {res['passive_voice_count']}")
+    print(f"  • AI Fluff Markers Found: {res['ai_fluff_count']}")
+
+    if res['ai_fluff']:
+        print("\n⚠️ AI-isms Detected:")
+        for f in res['ai_fluff'][:10]:
+            print(f"    - [{', '.join(f['markers'])}] {f['text']}")
+
+    status = "OK" if res['ste_compliance_score'] >= 80.0 else "WARNING"
+    print(f"\n[RECEIPT] status={status} sensor=ste_writer score={res['ste_compliance_score']}% fluff={res['ai_fluff_count']}")
+
+if __name__ == "__main__":
+    main()

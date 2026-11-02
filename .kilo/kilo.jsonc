@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Kilo-Org/kilocode/main/schemas/kilo.json",
+  "version": "1.0.0",
+  "name": "ste-writer",
+  "description": "ASD-STE100 Issue 9 & Anti-AI Fluff Writing Linter for Unambiguous Prompts and Specs",
+  "tools": [
+    {
+      "name": "ste-writer",
+      "command": "ste-writer",
+      "description": "Dual-engine text sanitizer: enforces Simplified Technical English and eliminates machine AI-isms."
+    }
+  ],
+  "rules": [
+    ".kilo/rules/ste-writer.md"
+  ]
+}
