@@ -1,6 +1,6 @@
 import time
 
-from ste_writer.linter import audit_text
+from ste_writer.lint import audit_text
 
 
 def test_stress_ste_writer():

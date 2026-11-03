@@ -1,3 +1,5 @@
-"""Package ste_writer."""
+"""ste_writer — ASD-STE100 Issue 9 & Anti-AI Fluff Linter."""
 
-__version__ = "1.0.0"
+from ste_writer.lint import AuditReport, STELinter, audit_text
+
+__all__ = ["AuditReport", "STELinter", "audit_text"]

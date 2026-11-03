@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from ste_writer.linter import audit_text
+from ste_writer.lint import audit_text
 
 
 def main() -> None:
