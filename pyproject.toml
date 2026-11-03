@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ste-writer"
-version = "1.0.0"
+version = "1.1.0"
 description = "ASD-STE100 Issue 9 & Anti-AI Fluff Writing Linter for Unambiguous Prompts and Specs"
 readme = "README.md"
 authors = [
