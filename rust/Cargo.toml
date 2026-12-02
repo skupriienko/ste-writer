@@ -1,0 +1,23 @@
+[package]
+name = "ste-writer-rs"
+version = "1.1.0"
+edition = "2021"
+license = "MIT"
+description = "Pure safe Rust ASD-STE100 and anti-AI fluff linting kernel"
+
+[lib]
+name = "ste_writer_rs"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "ste-writer-rs"
+path = "src/main.rs"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

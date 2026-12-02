@@ -2,62 +2,27 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
-PASSIVE_REGEX = re.compile(
-    r"\b(is|are|was|were|be|been|being)\s+([a-z]+ed|[a-z]+en)\b", re.IGNORECASE
+from ste_writer.rust_core import audit_text_kernel, split_sentences_fallback
+from ste_writer.rust_core.fallback import (
+    AI_FLUFF_MARKERS,
+    AI_FLUFF_REGEX,
+    NON_PARTICIPLES,
+    PASSIVE_REGEX,
 )
 
-# Words ending in -ed/-en that are not past participles (false-positive filter)
-NON_PARTICIPLES = frozenset(
-    {
-        "speed",
-        "need",
-        "seed",
-        "bleed",
-        "feed",
-        "weed",
-        "breed",
-        "steed",
-        "even",
-        "open",
-        "often",
-        "seven",
-        "ten",
-        "chicken",
-        "kitchen",
-        "sudden",
-        "frozen",
-        "wooden",
-        "golden",
-    }
-)
-
-AI_FLUFF_MARKERS = [
-    r"\bdelve\b",
-    r"\btestament\b",
-    r"\btapestry\b",
-    r"\bin conclusion\b",
-    r"\bcrucial\b",
-    r"\bbeacon\b",
-    r"\bdive into\b",
-    r"\bseamless\b",
-    r"\belevate\b",
-    r"\bgame-changer\b",
-    r"\bmultifaceted\b",
-    r"\brobust\b",
-    r"\bpivotal\b",
-    r"\bnavigating\b",
-    r"\bfoster\b",
-    r"\bholistic\b",
-    r"\bsynergy\b",
-    r"\bunlock\b",
-    r"\blandscape\b",
-    r"\brevolutionize\b",
+__all__ = [
+    "AI_FLUFF_MARKERS",
+    "AI_FLUFF_REGEX",
+    "NON_PARTICIPLES",
+    "PASSIVE_REGEX",
+    "AuditReport",
+    "STELinter",
+    "audit_text",
+    "split_sentences",
 ]
-AI_FLUFF_REGEX = re.compile("|".join(AI_FLUFF_MARKERS), re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -69,9 +34,11 @@ class AuditReport:
     passive_voice_count: int
     ai_fluff_count: int
     ste_compliance_score: float
+    semicolon_count: int = 0
     oversized: list[dict[str, Any]] = field(default_factory=list)
     passives: list[dict[str, Any]] = field(default_factory=list)
     ai_fluff: list[dict[str, Any]] = field(default_factory=list)
+    semicolons: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -79,10 +46,12 @@ class AuditReport:
             "oversized_sentences_count": self.oversized_sentences_count,
             "passive_voice_count": self.passive_voice_count,
             "ai_fluff_count": self.ai_fluff_count,
+            "semicolon_count": self.semicolon_count,
             "ste_compliance_score": self.ste_compliance_score,
             "oversized": self.oversized,
             "passives": self.passives,
             "ai_fluff": self.ai_fluff,
+            "semicolons": self.semicolons,
         }
 
 
@@ -94,79 +63,23 @@ class STELinter:
 
     @staticmethod
     def split_sentences(text: str) -> list[str]:
-        """Strips frontmatter and code blocks, then segments text into sentences."""
-        stripped = re.sub(r"^---\s*\n.*?\n---\s*\n", "", text, flags=re.DOTALL)
-        clean_lines = []
-        in_code = False
-        for line in stripped.splitlines():
-            trimmed = line.strip()
-            if trimmed.startswith("```"):
-                in_code = not in_code
-                continue
-            if in_code or trimmed.startswith(("#", "---")):
-                continue
-            trimmed = re.sub(r"^(\*|-|\d+\.)\s+", "", trimmed)
-            if trimmed:
-                clean_lines.append(trimmed)
-
-        content = " ".join(clean_lines)
-        sentences = re.split(r"(?<=[.!?])\s+", content)
-        return [s.strip() for s in sentences if s.strip()]
+        """Strip frontmatter and code blocks, then segment text into sentences."""
+        return split_sentences_fallback(text)
 
     def audit(self, text: str) -> AuditReport:
-        """Audits text and produces structured AuditReport."""
-        sentences = self.split_sentences(text)
-        oversized: list[dict[str, Any]] = []
-        passives: list[dict[str, Any]] = []
-        ai_fluff: list[dict[str, Any]] = []
-
-        for idx, s in enumerate(sentences, 1):
-            words = s.split()
-            if len(words) > self.max_words:
-                oversized.append(
-                    {
-                        "sentence_index": idx,
-                        "words": len(words),
-                        "text": s[:80] + "...",
-                    }
-                )
-
-            match = PASSIVE_REGEX.search(s)
-            if match:
-                participle = match.group(2).lower()
-                if participle not in NON_PARTICIPLES:
-                    passives.append(
-                        {
-                            "sentence_index": idx,
-                            "text": s[:80] + "...",
-                        }
-                    )
-
-            fluff_match = AI_FLUFF_REGEX.findall(s)
-            if fluff_match:
-                ai_fluff.append(
-                    {
-                        "sentence_index": idx,
-                        "markers": sorted(set(fluff_match)),
-                        "text": s[:80] + "...",
-                    }
-                )
-
-        total = len(sentences)
-        score = 100.0
-        if total > 0:
-            penalty = (len(oversized) * 3 + len(passives) * 2 + len(ai_fluff) * 4) / total * 20
-            score = max(0.0, min(100.0, 100.0 - penalty))
-
+        """Audit text and produce a structured AuditReport."""
+        res = audit_text_kernel(text, max_words=self.max_words)
         return AuditReport(
-            total_sentences=total,
-            oversized_sentences_count=len(oversized),
-            passive_voice_count=len(passives),
-            ai_fluff_count=len(ai_fluff),
-            ste_compliance_score=round(score, 1),
-            oversized=oversized,
-            passives=passives,
-            ai_fluff=ai_fluff,
+            total_sentences=int(res["total_sentences"]),
+            oversized_sentences_count=int(res["oversized_sentences_count"]),
+            passive_voice_count=int(res["passive_voice_count"]),
+            ai_fluff_count=int(res["ai_fluff_count"]),
+            semicolon_count=int(res.get("semicolon_count", 0)),
+            ste_compliance_score=float(res["ste_compliance_score"]),
+            oversized=list(res["oversized"]),
+            passives=list(res["passives"]),
+            ai_fluff=list(res["ai_fluff"]),
+            semicolons=list(res.get("semicolons", [])),
         )
 
 

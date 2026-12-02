@@ -1,119 +1,56 @@
 # ste-writer
 
-[![CI](https://github.com/skupriienko/ste-writer/actions/workflows/ci.yml/badge.svg)](https://github.com/skupriienko/ste-writer/actions)
-[![Kilo Code Compatible](https://img.shields.io/badge/Kilo%20Code-Compatible-6366f1.svg)](https://kilo.org)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
-[![Types: Mypy](https://img.shields.io/badge/types-mypy-blue.svg)](https://mypy-lang.org/)
+Technical specs and agent prompts fail when buried in passive voice, semicolons, 40-word sentences, and generic AI buzzwords. `ste-writer` enforces aerospace ASD-STE100 Issue 9 clarity rules and strips 20 AI fluff markers using a linear-time pure safe Rust core with a 1:1 Python fallback.
 
-> **ASD-STE100 Issue 9 & Anti-AI Fluff Writing Linter for Unambiguous Prompts and Specs**  
-> Dual-engine text sanitizer: enforces aerospace Simplified Technical English (<=25 words/sentence, active voice) and scrubs 20 machine AI fluff markers.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](pyproject.toml)
 
 ---
 
-## 🚀 Key Highlights
-
-- **ASD-STE100 Issue 9 Rules:** Enforces sentence word limits (Rule 4.2), flags passive constructions (Rule 1.4), and recommends full stops over semicolons.
-- **Anti-AI Fluff Scrubber:** Detects 20 machine buzzwords (*delve, tapestry, testament, crucial, robust, seamless, elevate, holistic*).
-- **Markdown & Frontmatter Aware:** Strips YAML frontmatter and code blocks automatically to eliminate false-positive sentence length violations.
-- **Native AI Tooling Integration:** Official first-class configuration for **Kilo Code**, **Claude Code**, **Cursor**, **Windsurf**, and **GitHub Copilot**.
-- **Determinism & Performance:** Benchmarked auditing 5,000 sentences in <0.3s.
-
----
-
-## ⚡ Architecture & Workflow
-
-```mermaid
-flowchart TD
-    Doc["Input Text / Markdown (.md)"] --> Parser["STELinter.split_sentences()"]
-    Parser --> StripFM["Strip YAML Frontmatter & Code Blocks"]
-    StripFM --> RuleEngine["Rule Verification Engine"]
-    
-    RuleEngine --> WordCap{"Words > 25? (Rule 4.2)"}
-    RuleEngine --> PassiveCheck{"Passive Voice? (Rule 1.4)"}
-    RuleEngine --> FluffCheck{"AI Fluff Marker?"}
-    
-    WordCap --> Aggregator["AuditReport / Scorecard"]
-    PassiveCheck --> Aggregator
-    FluffCheck --> Aggregator
-    
-    Aggregator --> Output["Compliance Score (0-100) & Violation Digest"]
-```
-
----
-
-## 📦 Installation
+## Quickstart
 
 ```bash
-# Clone and install in editable mode
-git clone https://github.com/skupriienko/ste-writer.git
-cd ste-writer
-bash install.sh
+cargo build --release --manifest-path rust/Cargo.toml
+pip install -e ".[dev]"
+ste-writer audit README.md --max-words 25 --json
+ste-writer README.md --max-words 25
 ```
-
-Or install via `pip`:
-```bash
-pip install -e .
-```
-
----
-
-## 🛠️ CLI Usage
-
-```bash
-# Audit a prompt or specification file
-ste-writer audit path/to/spec.md
-
-# Set custom max words per sentence
-ste-writer audit path/to/spec.md --max-words 20
-
-# Output structured JSON for automated CI/CD linting
-ste-writer audit path/to/spec.md --json
-```
-
----
-
-## 🐍 Python API
 
 ```python
-from ste_writer import STELinter, audit_text, AuditReport
+from ste_writer import STELinter, audit_text
 
-# High-level dictionary audit
-result = audit_text("The system was deployed by the script seamlessly.")
-print(f"Score: {result['ste_compliance_score']}/100")
-print(f"Passive voice detected: {result['passive_voice_count']}")
-print(f"AI fluff markers: {result['ai_fluff_count']}")
-
-# OOP Class instance
-linter = STELinter(max_words=25)
-report: AuditReport = linter.audit("Write concise code. Test all edge cases.")
-print(f"Clean pass: {report.ste_compliance_score == 100.0}")
+res = audit_text("The service was restarted; it is a robust tapestry.")
+print(res["ste_compliance_score"], res["semicolon_count"], res["ai_fluff_count"])
 ```
 
 ---
 
-## 🤖 AI Tools Compatibility Matrix
+## Rules Enforced
 
-| AI Environment | Integration Type | Path / Configuration |
-| :--- | :--- | :--- |
-| **Kilo / KiloCode** | Native Rules & Tools | `.kilo/kilo.jsonc` & `.kilo/rules/ste-writer.md` |
-| **Cursor** | Project Rules | `.cursorrules` / `.kilo/rules/` |
-| **Claude Code** | CLI & Sub-loops | Direct tool call via `ste-writer` |
-| **Windsurf** | Agent Rules | `.windsurfrules` |
-| **Aider / Copilot** | CLI Utilities | Standard shell execution |
+- **Sentence Word Limit (ASD-STE100 Rule 4.2):** Flags sentences exceeding `--max-words` (default `25`).
+- **Active Voice (ASD-STE100 Rule 1.4):** Flags passive constructions while filtering non-participle false positives (`open`, `even`, `wooden`).
+- **No Semicolons (ASD-STE100):** Flags `;` and recommends splitting into full-stop sentences.
+- **Anti-AI Fluff Scrubber:** Catches 20 buzzwords (`delve`, `tapestry`, `testament`, `seamless`, `robust`, `holistic`, etc.).
+- **Markdown-Aware:** Strips YAML frontmatter and fenced code blocks before counting.
 
 ---
 
-## 🧪 Testing & Stress Benchmarks
+## When NOT to Use
+
+- **Creative or literary prose:** ASD-STE100 targets technical procedures, specs, and prompts, not fiction or marketing copy.
+- **Grammar-level syntax checking:** It audits sentence length, passive voice, semicolons, and fluff markers, not full English grammar.
+
+---
+
+## Testing & Verification
 
 ```bash
-# Run pytest stress test suite (5,000 sentences audited in <0.3s)
-pytest -v tests/test_stress.py
+cargo test --manifest-path rust/Cargo.toml
+pytest -q -W error
 ```
 
----
+See [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md) and [docs/USAGE_AND_EXAMPLES.md](docs/USAGE_AND_EXAMPLES.md) for details.
 
-## 📄 License
+## License
 
-MIT © [Serhii Kupriienko](https://github.com/skupriienko)
+Distributed under the [MIT License](LICENSE).
