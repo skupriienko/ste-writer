@@ -4,10 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ste-writer"
-version = "1.1.0"
-description = "ASD-STE100 Issue 9 & Anti-AI Fluff Writing Linter for Unambiguous Prompts and Specs"
+version = "1.1.1"
+description = "Eliminate passive voice, semicolons, 40-word sentences, and AI fluff from technical specs and agent prompts via a linear-time pure-safe-Rust ASD-STE100 Issue 9 linter with a 1:1 Python fallback."
 readme = "README.md"
 authors = [
+  { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
+]
+maintainers = [
   { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
 ]
 license = "MIT"

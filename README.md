@@ -1,7 +1,8 @@
 # ste-writer
 
-Technical specs and agent prompts fail when buried in passive voice, semicolons, 40-word sentences, and generic AI buzzwords. `ste-writer` enforces aerospace ASD-STE100 Issue 9 clarity rules and strips 20 AI fluff markers using a linear-time pure safe Rust core with a 1:1 Python fallback.
+Technical specs and agent prompts fail when buried in passive voice, semicolons, 40-word sentences, and generic AI buzzwords. `ste-writer` enforces aerospace ASD-STE100 Issue 9 clarity rules and flags 20 AI fluff markers using a linear-time pure-safe-Rust core with a 1:1 Python fallback.
 
+[![Version: 1.1.1](https://img.shields.io/badge/version-1.1.1-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](pyproject.toml)
 
@@ -23,6 +24,14 @@ res = audit_text("The service was restarted; it is a robust tapestry.")
 print(res["ste_compliance_score"], res["semicolon_count"], res["ai_fluff_count"])
 ```
 
+Runnable examples:
+
+```bash
+python examples/01_quickstart.py
+python examples/02_real_world_pipeline.py
+python examples/03_edge_cases_and_benchmark.py
+```
+
 ---
 
 ## Rules Enforced
@@ -30,8 +39,16 @@ print(res["ste_compliance_score"], res["semicolon_count"], res["ai_fluff_count"]
 - **Sentence Word Limit (ASD-STE100 Rule 4.2):** Flags sentences exceeding `--max-words` (default `25`).
 - **Active Voice (ASD-STE100 Rule 1.4):** Flags passive constructions while filtering non-participle false positives (`open`, `even`, `wooden`).
 - **No Semicolons (ASD-STE100):** Flags `;` and recommends splitting into full-stop sentences.
-- **Anti-AI Fluff Scrubber:** Catches 20 buzzwords (`delve`, `tapestry`, `testament`, `seamless`, `robust`, `holistic`, etc.).
+- **Anti-AI Fluff Scrubber:** Flags 20 machine-generated buzzword markers (`AI_FLUFF_MARKERS` in `ste_writer.lint`).
 - **Markdown-Aware:** Strips YAML frontmatter and fenced code blocks before counting.
+
+---
+
+## Technical Architecture & Specialist Reference
+
+- **Dual-Engine Kernel:** `STELinter.audit()` delegates to `ste-writer-rs --worker` (compiled with `#![forbid(unsafe_code)]`) over a 4-byte big-endian length-prefixed UTF-8 stdin/stdout pipe, with a 1:1 pure-Python fallback (`STE_WRITER_DISABLE_RUST=1`).
+- **Single-Pass $O(N)$ Normalization:** Strips YAML frontmatter (`--- ... ---`), fenced code blocks, headings, and list prefixes in one linear pass before sentence segmentation.
+- **Specification & Guides:** See [docs/spec.md](docs/spec.md), [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md), and [docs/USAGE_AND_EXAMPLES.md](docs/USAGE_AND_EXAMPLES.md).
 
 ---
 
@@ -49,7 +66,11 @@ cargo test --manifest-path rust/Cargo.toml
 pytest -q -W error
 ```
 
-See [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md) and [docs/USAGE_AND_EXAMPLES.md](docs/USAGE_AND_EXAMPLES.md) for details.
+---
+
+## Maintainer
+
+Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://skupriienko.github.io/
 
 ## License
 

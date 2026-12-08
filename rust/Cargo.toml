@@ -1,6 +1,6 @@
 [package]
 name = "ste-writer-rs"
-version = "1.1.0"
+version = "1.1.1"
 edition = "2021"
 license = "MIT"
 description = "Pure safe Rust ASD-STE100 and anti-AI fluff linting kernel"
