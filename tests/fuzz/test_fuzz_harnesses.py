@@ -5,10 +5,11 @@ from __future__ import annotations
 import os
 import sys
 
-import atheris
 import pytest
 
 from ste_writer.rust_core import (
+
+atheris = pytest.importorskip("atheris")
     audit_text_fallback,
     audit_text_via_rust,
     is_rust_available,
