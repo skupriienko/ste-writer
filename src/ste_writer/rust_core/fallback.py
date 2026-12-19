@@ -115,8 +115,10 @@ def audit_text_fallback(text: str, max_words: int = 25) -> dict[str, Any]:
     score = 100.0
     if total > 0:
         penalty = (
-            len(oversized) * 3 + len(passives) * 2 + len(ai_fluff) * 4 + len(semicolons) * 2
-        ) / total * 20
+            (len(oversized) * 3 + len(passives) * 2 + len(ai_fluff) * 4 + len(semicolons) * 2)
+            / total
+            * 20
+        )
         score = max(0.0, min(100.0, 100.0 - penalty))
 
     return {

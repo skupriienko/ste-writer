@@ -24,13 +24,17 @@ def main() -> None:
     t0 = time.perf_counter()
     fb = audit_text_fallback(sample, max_words=25)
     py_ms = (time.perf_counter() - t0) * 1000.0
-    print(f"Python fallback: 1,000 sentences in {py_ms:.2f} ms (score={fb['ste_compliance_score']})")
+    print(
+        f"Python fallback: 1,000 sentences in {py_ms:.2f} ms (score={fb['ste_compliance_score']})"
+    )
 
     if is_rust_available():
         t1 = time.perf_counter()
         rs = audit_text_via_rust(sample, max_words=25)
         rs_ms = (time.perf_counter() - t1) * 1000.0
-        print(f"Rust worker    : 1,000 sentences in {rs_ms:.2f} ms (score={rs['ste_compliance_score']})")
+        print(
+            f"Rust worker    : 1,000 sentences in {rs_ms:.2f} ms (score={rs['ste_compliance_score']})"
+        )
     else:
         print("Rust worker    : binary not built; using Python fallback")
 

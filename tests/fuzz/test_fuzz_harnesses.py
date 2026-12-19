@@ -7,9 +7,9 @@ import sys
 
 import pytest
 
-from ste_writer.rust_core import (
-
 atheris = pytest.importorskip("atheris")
+
+from ste_writer.rust_core import (
     audit_text_fallback,
     audit_text_via_rust,
     is_rust_available,
