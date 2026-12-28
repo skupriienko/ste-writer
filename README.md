@@ -2,7 +2,9 @@
 
 **`ste-writer`** is a deterministic, zero-runtime-dependency Python 3.10+ package with reader-first documentation, strict verification contracts, and Pure Safe Rust (`#![forbid(unsafe_code)]`) acceleration where applicable.
 
-## The Problem — Technical specs and agent prompts fail when buried in passive voice, semicolons, 40-word sentences, and generic AI buzzwords. `ste-writer` enforces aerospace ASD-STE100 Issue 9 clarity rules and flags 20 AI fluff markers using a linear-time pure-safe-Rust core with a 1:1 Python fallback.
+## The Problem
+
+Technical specs and agent prompts fail when buried in passive voice, semicolons, 40-word sentences, and generic AI buzzwords. `ste-writer` enforces aerospace ASD-STE100 Issue 9 clarity rules and flags 20 AI fluff markers using a linear-time pure-safe-Rust core with a 1:1 Python fallback.
 
 [![Version: 1.1.1](https://img.shields.io/badge/version-1.1.1-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -61,15 +63,15 @@ python examples/03_edge_cases_and_benchmark.py
 
 ## Competitive Comparison Matrix
 
-| Capability | `ste-writer` | Heavy Framework | Manual Scripts |
-| :--- | :--- | :--- | :--- |
-| Runtime dependencies | `0` (pure stdlib) | Heavy transitive tree | Ad-hoc |
-| Determinism & repeatability | Deterministic / reproducible | Nondeterministic / config-heavy | Fragile |
-| Safety & validation | Strict contracts + fallback | Partial | None |
-| Native acceleration | Optional `#![forbid(unsafe_code)]` Rust | Rarely | None |
-| Documentation standard | Reader-first (`ARCHITECTURE` + `COMPETITIVE_RESEARCH`) | Varies | Minimal |
+| Capability | `ste-writer` | `Vale` (`vale-cli/vale`) | `textlint` | `proselint` | `HyperSTE` / `Acrolinx` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Runtime dependencies | `0` (pure stdlib) | Go binary + style YAML | Node.js + plugins | Python | Enterprise license / plugin |
+| ASD-STE100 Issue 9 core rules | Built-in (`25`-word, active, `;`) | Custom YAML rules | Custom JS rules | Partial style advice | Full official dictionary |
+| AI fluff buzzword scrubber | Built-in (`20` markers) | Custom regex YAML | Custom rule | None | Enterprise AI modules |
+| Markdown code/frontmatter stripping | Single-pass $O(N)$ | Native AST | AST via plugins | Basic | Authoring editor plugins |
+| Safe Rust worker + fallback | `#![forbid(unsafe_code)]` | N/A (Go) | N/A (JS) | N/A (Python) | Proprietary |
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the dual-plane pipeline and [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for the comparison matrix against Vale and commercial STE suites.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the dual-plane pipeline and [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for the comparison matrix against `Vale`, `textlint`, `proselint`, `write-good`, `HyperSTE`, `Acrolinx`, and `Congree`.
 
 ---
 

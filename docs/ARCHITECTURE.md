@@ -1,87 +1,113 @@
-# Architecture — `ste-writer`
+# `ste-writer` Architecture
 
-`ste-writer` enforces aerospace ASD-STE100 Issue 9 clarity rules and flags 20 AI fluff markers using a linear-time Pure Safe Rust (`#![forbid(unsafe_code)]`) core with a 1:1 Python fallback.
+## Overview
 
-## Dual-Plane Pipeline
+`ste-writer` is a linear-time, zero-dependency technical prose linter that enforces aerospace **ASD-STE100 Issue 9** clarity rules (sentence word limit, active voice, no semicolons) and flags 20 machine-generated buzzword markers (`AI_FLUFF_MARKERS` in `ste_writer.lint`). It is designed for CI/CD docs-as-code gates, engineering specifications, and LLM agent prompts where ambiguous, verbose prose causes downstream misinterpretation.
 
-```text
-Input Markdown / Text
-  -> Single-Pass O(N) Normalization (strip YAML frontmatter, code fences, headings, list prefixes)
-  -> `ste-writer-rs --worker` (4-byte big-endian length-prefixed UTF-8 stdin/stdout pipe)
-  -> 1:1 Pure-Python Fallback (`STE_WRITER_DISABLE_RUST=1`)
-  -> Rule 4.2 word limit + Rule 1.4 passive voice + semicolon ban + 20 AI fluff markers
-  -> Compliance Score & JSON Report
-```
+The Python package (`dependencies = []`, Python 3.10+) delegates hot-path auditing to an optional Pure Safe Rust (`#![forbid(unsafe_code)]`) worker (`ste-writer-rs --worker`) over a 4-byte big-endian length-prefixed UTF-8 stdin/stdout pipe, with a 1:1 pure-Python fallback (`STE_WRITER_DISABLE_RUST=1`).
 
-## Components
-
-- `rust/` — Pure Safe Rust (`#![forbid(unsafe_code)]`) worker binary.
-- `src/ste_writer/` — `STELinter`, `audit_text()`, `AI_FLUFF_MARKERS`, and CLI (`ste-writer`).
-- Existing deep references: [docs/spec.md](spec.md), [docs/ARCHITECTURE_AND_RATIONALE.md](ARCHITECTURE_AND_RATIONALE.md), and [docs/USAGE_AND_EXAMPLES.md](USAGE_AND_EXAMPLES.md).
-
-# Architecture: ste-writer
-
-This document defines the dual-plane architecture, data flow, parity contract, operational invariants, and AIAG-VDA Failure Mode and Effects Analysis (FMEA) for `ste-writer`.
-
-## 1. System Overview
-
-`ste-writer` separates deterministic control-plane orchestration (zero-runtime-dependency Python `>=3.10`) from optional hot-path data-plane execution (Pure Safe Rust `#![forbid(unsafe_code)]` with exact pure-Python fallback).
-
-## 2. End-to-End Pipeline
+## Dual-Plane System Architecture
 
 ```text
-  Caller (CLI / Python API / Stdio MCP)
-                 |
-                 v
-  [Stage 1] Input Validation & Canonical Normalization
-                 |     - Strict type/schema validation
-                 |     - Control-byte & path-traversal guards
-                 v
-  [Stage 2] Deterministic Core Engine
-                 |---> Optional Pure Safe Rust Worker (#![forbid(unsafe_code)])
-                 |---> Pure-Python Reference Fallback (1:1 parity)
-                 v
-  [Stage 3] Structured Output & Verification Receipt
-                 |     - Deterministic JSON ordering
-                 |     - Reproducible exit codes (0 pass / non-zero fail)
-                 v
-  Downstream CI/CD Gate, Agent Harness, or Operator
+  Markdown / Plaintext Input (CLI audit | Python audit_text() / STELinter)
+                                    |
+                                    v
+  +------------------------------------------------------------------------+
+  |              Single-Pass O(N) Normalization Layer                      |
+  |  Strip YAML frontmatter (--- ... ---), fenced code blocks,             |
+  |  headings, and list prefixes in one linear pass                        |
+  +---------------------------------+--------------------------------------+
+                                    |
+                                    v
+  +------------------------------------------------------------------------+
+  |                Dual-Engine Kernel (STELinter.audit())                  |
+  |  [ste-writer-rs --worker: #![forbid(unsafe_code)] Rust]                |
+  |  (4-byte big-endian length-prefixed UTF-8 stdin/stdout pipe)           |
+  |                            OR                                          |
+  |  [Pure-Python 1:1 fallback (STE_WRITER_DISABLE_RUST=1)]                |
+  +---------------------------------+--------------------------------------+
+                                    |
+                                    v
+  JSON / CLI Audit Report:
+    ste_compliance_score | semicolon_count | ai_fluff_count | violations
 ```
 
-## 3. Dual-Plane Parity Contract
+## Module & Symbol Responsibilities
 
-1. **Zero mandatory runtime dependencies:** `pyproject.toml` keeps `dependencies = []` on the Python control plane.
-2. **Bit-for-bit fallback parity:** Whenever a Rust worker binary is absent or disabled, the pure-Python fallback returns semantically identical results for shared golden fixtures.
-3. **Fail-closed safety:** Invalid inputs, malformed payloads, or out-of-range parameters raise explicit typed errors or return non-zero exit codes rather than silently degrading.
-
-## 4. Verification Pyramid
-
-| Tier | Scope | Guarantee |
+| Module / Component | Key Symbols | Responsibility |
 | :--- | :--- | :--- |
-| Unit | Core functions, parsers, validators | Deterministic edge-case correctness |
-| Integration | CLI, API, MCP, and fallback paths | End-to-end contract parity |
-| Property | Randomized valid/invalid inputs | Idempotence & invariant preservation |
-| Security / Fuzz | Malformed / hostile inputs | Zero unhandled crashes or injections |
-| Documentation | `README.md` + `docs/*.md` | Reader-first accuracy & zero drift |
+| `ste_writer` | `STELinter`, `audit_text()` | Public Python API executing normalization, rule evaluation, and scoring with deterministic dict output. |
+| `ste_writer.lint` | `AI_FLUFF_MARKERS` | Defines the 20 curated AI buzzword markers and core ASD-STE100 Issue 9 lint rules (`--max-words`, active voice, semicolons). |
+| `ste_writer.cli` | `main()` (`audit`, `--max-words`, `--json`) | CLI entrypoint supporting both `ste-writer audit README.md --max-words 25 --json` and shorthand `ste-writer README.md --max-words 25`. |
+| `rust/` worker | `ste-writer-rs` (`--worker`) | `#![forbid(unsafe_code)]` Rust binary implementing linear-time normalization and rule evaluation over 4-byte BE length-prefixed UTF-8 stdio IPC. |
+| `src/ste_writer/rust_core/` | Fallback router & pipe client | Manages persistent worker lifecycle and routes transparently to pure-Python when `STE_WRITER_DISABLE_RUST=1` or binary is absent. |
 
-## 5. AIAG-VDA Failure Mode & Effects Analysis (FMEA)
+## Rules Enforced (ASD-STE100 Issue 9 + Anti-Fluff)
 
-| Failure Mode | Potential Effect | Root Cause | Severity | Mitigation | Verification |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Malformed input payload | Incorrect verdict or crash | Missing boundary check | High | Strict schema & type validation | Unit + fuzz tests |
-| Rust/Python plane drift | Divergent outputs | Unsynced edit in one plane | High | Shared golden-fixture parity tests | CI parity gate |
-| Worker binary missing | Slightly higher latency | Release crate not built | Low | Automatic pure-Python fallback | Fallback test |
-| Unbounded input size | Memory/CPU exhaustion | No ceiling on input | High | Explicit size limits & timeouts | Stress/edge test |
-| Non-deterministic ordering | Flaky CI receipts | Unsorted dicts/sets | Medium | Canonical sorted-key serialization | Property test |
-| Doc/API drift | Operator misuse | Undocumented flag change | Medium | Automated doc quality audit | `audit_doc_quality.py` |
+| Rule | Source | Threshold / Behavior |
+| :--- | :--- | :--- |
+| **Sentence Word Limit** | ASD-STE100 Rule 4.2 | Flags sentences exceeding `--max-words` (default `25`). |
+| **Active Voice** | ASD-STE100 Rule 1.4 | Flags passive constructions while filtering non-participle false positives (`open`, `even`, `wooden`). |
+| **No Semicolons** | ASD-STE100 punctuation | Flags `;` and recommends splitting into full-stop sentences. |
+| **Anti-AI Fluff Scrubber** | `AI_FLUFF_MARKERS` | Flags 20 generic LLM buzzword markers (`robust`, `tapestry`, etc.) in technical prose. |
+| **Markdown Awareness** | Single-pass normalizer | Strips YAML frontmatter (`--- ... ---`), fenced code blocks, headings, and list prefixes before counting. |
 
-## 6. Operational Constraints
+## Framing Protocol (`ste-writer-rs --worker`)
 
-- Local-first, offline-safe execution with no mandatory external SaaS calls.
-- Explicit exit codes and JSON output modes for CI/CD integration.
-- No `unsafe` Rust blocks and no hidden global mutable state.
+Unlike naive newline-delimited JSON protocols that break on embedded newlines or require escaping overhead for large Markdown documents, `ste-writer` frames worker IPC messages using a **4-byte big-endian unsigned length prefix** followed by raw UTF-8 bytes:
 
-## 7. Related Documentation
+```text
+  [4-byte BE uint32 length][UTF-8 payload bytes ...]
+```
 
-- [README](../README.md)
-- [Competitive Research](COMPETITIVE_RESEARCH.md)
+This guarantees exact message boundaries, safe binary framing, and deterministic single-pass parsing on both Python and Rust sides.
+
+## AIAG-VDA FMEA Table
+
+| Failure Mode | Potential Effect | Severity | Cause | Occurrence | Detection | Mitigation |
+| :--- | :--- | :---: | :--- | :---: | :--- | :--- |
+| Code blocks counted as prose | Flood of false-positive violations | 7 | Unstripped fenced Markdown blocks | 3 | Markdown fixture tests | Single-pass $O(N)$ normalizer strips YAML frontmatter and fenced blocks first |
+| Non-participle flagged as passive | Noisy false positives on adjectives | 6 | Naive `-en`/`-ed` suffix matching | 4 | Unit tests (`open`, `even`, `wooden`) | Explicit non-participle allowlist in active-voice rule |
+| Truncated stdio IPC frame | Worker hang or JSON decode error | 7 | Partial pipe read or crash | 2 | Length-prefix frame reader | Validate 4-byte BE header; fallback cleanly to pure-Python |
+| Rust worker binary unavailable | CLI failure on Python-only install | 4 | Installed without Cargo build | 4 | Worker probe in `rust_core` | Automatic 1:1 pure-Python fallback (`STE_WRITER_DISABLE_RUST=1`) |
+| Over-strict linting on creative prose | Unwanted rewrites of marketing copy | 4 | Wrong tool selected for genre | 3 | Docs review | Documented explicitly in `When NOT to Use` |
+
+## Operational Boundaries & Non-Goals
+
+- **Not a Full Grammar Checker:** Audits sentence length, passive voice, semicolons, and fluff markers; does not perform full English syntax or spelling checks.
+- **Not for Creative or Literary Prose:** ASD-STE100 optimizes technical specifications, procedures, and agent prompts—not fiction, essays, or brand marketing copy.
+- **Not an Official ASD-STE100 Dictionary Suite:** Commercial tools (`HyperSTE`, `Acrolinx`, `Congree`) license the full official approved-word dictionary; `ste-writer` enforces structural clarity rules without proprietary dictionary lock-in.
+
+## Verification Strategy
+
+- `cargo test --manifest-path rust/Cargo.toml` verifies the Pure Safe Rust worker kernel.
+- `pytest -q -W error` verifies Python/Rust parity, edge cases, and runnable examples (`examples/01_quickstart.py`, `examples/02_real_world_pipeline.py`, `examples/03_edge_cases_and_benchmark.py`).
+- `[tool.mutmut]` targets `src/ste_writer/lint.py`.
+- `ruff check .` (`line-length = 100`) and `mypy --strict` enforce static hygiene.
+
+## Compatibility & Runtime Matrix
+
+| Environment | Support | Notes |
+| :--- | :--- | :--- |
+| Python 3.10–3.13 | Primary | Zero third-party runtime dependencies (`dependencies = []`) |
+| Rust Worker (`ste-writer-rs`) | Optional | `#![forbid(unsafe_code)]`, 4-byte BE length-prefixed UTF-8 stdio |
+| Linux / macOS / Windows | Supported | Standard library + portable Rust crate |
+| CI/CD Docs-as-Code | Supported | Deterministic `--json` output and exit codes |
+
+## Detailed Rule Behavior & Edge Cases
+
+- **YAML Frontmatter:** Leading `--- ... ---` blocks are stripped before sentence counting so metadata keys do not skew `ste_compliance_score`.
+- **Fenced Code Blocks:** Triple-backtick blocks are skipped completely so Python/Rust/JSON snippets never trigger semicolon or word-length violations.
+- **Inline Code & Headings:** Markdown headings and list prefixes are normalized in the same single pass so bulleted procedural steps are scored accurately.
+- **Active Voice Allowlist:** Common adjectives ending in `-en`/`-ed` (such as `open`, `even`, `wooden`) are explicitly excluded from passive-voice flags.
+- **Semicolon Splitting:** Each semicolon increments `semicolon_count` and recommends splitting the clause into two full-stop sentences.
+- **AI Fluff Markers:** All 20 markers in `AI_FLUFF_MARKERS` are matched case-insensitively across normalized prose and reported in `ai_fluff_count`.
+- **Zero Side Effects:** `ste-writer audit` is strictly read-only and never modifies input files on disk.
+- **Deterministic Scoring:** Identical Markdown inputs produce identical scores across `ste-writer-rs` and pure-Python fallback.
+- **Exit Codes:** Returns deterministic status suitable for GitHub Actions, GitLab CI, and pre-commit hooks.
+- **Packaging:** Ships `py.typed` and passes `mypy --strict` across Python 3.10–3.13.
+- **Mutation Testing:** `[tool.mutmut]` targets `src/ste_writer/lint.py` to confirm rule tests catch real logic faults.
+- **Fuzzing:** Long-running Atheris fuzz tests are isolated behind the `fuzz_long` pytest marker.
+- **IPC Safety:** Uses `shell=False` and validates every 4-byte big-endian frame length before reading payload bytes.
+- **Offline Execution:** Zero outbound HTTP calls, zero API keys, and zero external telemetry.
+- **Developer Ergonomics:** Supports both `ste-writer audit <file>` and shorthand `ste-writer <file>`.
