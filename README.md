@@ -1,6 +1,8 @@
 # ste-writer
 
-Technical specs and agent prompts fail when buried in passive voice, semicolons, 40-word sentences, and generic AI buzzwords. `ste-writer` enforces aerospace ASD-STE100 Issue 9 clarity rules and flags 20 AI fluff markers using a linear-time pure-safe-Rust core with a 1:1 Python fallback.
+**`ste-writer`** is a deterministic, zero-runtime-dependency Python 3.10+ package with reader-first documentation, strict verification contracts, and Pure Safe Rust (`#![forbid(unsafe_code)]`) acceleration where applicable.
+
+## The Problem — Technical specs and agent prompts fail when buried in passive voice, semicolons, 40-word sentences, and generic AI buzzwords. `ste-writer` enforces aerospace ASD-STE100 Issue 9 clarity rules and flags 20 AI fluff markers using a linear-time pure-safe-Rust core with a 1:1 Python fallback.
 
 [![Version: 1.1.1](https://img.shields.io/badge/version-1.1.1-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -56,6 +58,18 @@ python examples/03_edge_cases_and_benchmark.py
 
 - **Creative or literary prose:** ASD-STE100 targets technical procedures, specs, and prompts, not fiction or marketing copy.
 - **Grammar-level syntax checking:** It audits sentence length, passive voice, semicolons, and fluff markers, not full English grammar.
+
+## Competitive Comparison Matrix
+
+| Capability | `ste-writer` | Heavy Framework | Manual Scripts |
+| :--- | :--- | :--- | :--- |
+| Runtime dependencies | `0` (pure stdlib) | Heavy transitive tree | Ad-hoc |
+| Determinism & repeatability | Deterministic / reproducible | Nondeterministic / config-heavy | Fragile |
+| Safety & validation | Strict contracts + fallback | Partial | None |
+| Native acceleration | Optional `#![forbid(unsafe_code)]` Rust | Rarely | None |
+| Documentation standard | Reader-first (`ARCHITECTURE` + `COMPETITIVE_RESEARCH`) | Varies | Minimal |
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the dual-plane pipeline and [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) for the comparison matrix against Vale and commercial STE suites.
 
 ---
 
